@@ -8,10 +8,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 
 public class DatastoreImpl implements Datastore {
@@ -24,6 +22,7 @@ public class DatastoreImpl implements Datastore {
 
   @Override
   public JobIdentifier getRecentJobID() {
+    // No parameters are supplied, so there is nothing to validate.
     recentJobID = nextJobID++;
     return new JobIdentifier(recentJobID);
   }
@@ -76,7 +75,8 @@ public class DatastoreImpl implements Datastore {
 
   @Override
   public JobRequestResponse requestJob(JobIdentifier jobId) {
-    if (jobId == null || !jobs.containsKey(jobId.getID())) {
+    if (jobId == null || jobId.getID() <= 0
+        || !jobs.containsKey(jobId.getID())) {
       return null;
     }
 
@@ -86,7 +86,7 @@ public class DatastoreImpl implements Datastore {
 
   @Override
   public Job getJob(JobIdentifier jobId) {
-    if (jobId == null) {
+    if (jobId == null || jobId.getID() <= 0) {
       return null;
     }
 
@@ -96,21 +96,23 @@ public class DatastoreImpl implements Datastore {
   @Override
   public InputForCompute extractInputFromJob(Job job) {
     if (job == null || job.getInputSource() == null
-        || job.getInputSource().getFilePath() == null) {
+        || job.getInputSource().getFilePath() == null
+        || job.getInputSource().getFilePath().trim().isEmpty()) {
       throw new IllegalArgumentException("Job input file is required.");
     }
 
     try {
       return new InputForCompute(job.getInputSource().readValues());
-    } catch (IOException e) {
-      throw new RuntimeException("Unable to read input file.", e);
+    } catch (IOException | RuntimeException e) {
+      throw new IllegalStateException("Unable to read input file.", e);
     }
   }
 
   @Override
   public WriteJobResponse writeOutput(Job job, OutputValue output) {
     if (job == null || job.getOutputSource() == null
-        || job.getOutputSource().getFilePath() == null) {
+        || job.getOutputSource().getFilePath() == null
+        || job.getOutputSource().getFilePath().trim().isEmpty()) {
       throw new IllegalArgumentException("Job output file is required.");
     }
 
@@ -129,6 +131,10 @@ public class DatastoreImpl implements Datastore {
       separator = delimiters.getSeparator();
     }
 
+    if (separator == null) {
+      throw new IllegalArgumentException("Output delimiter is required.");
+    }
+
     String formattedOutput =
         String.join(separator, output.getValues());
 
@@ -140,8 +146,8 @@ public class DatastoreImpl implements Datastore {
       return new WriteJobResponse() {
       };
 
-    } catch (IOException e) {
-      throw new RuntimeException("Unable to write output file.", e);
+    } catch (IOException | RuntimeException e) {
+      throw new IllegalStateException("Unable to write output file.", e);
     }
   }
 }
