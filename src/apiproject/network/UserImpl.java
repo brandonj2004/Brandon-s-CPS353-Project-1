@@ -8,8 +8,6 @@ import apiproject.conceptual.OutputValue;
 import apiproject.processes.Datastore;
 import apiproject.processes.Job;
 
-import java.util.List;
-
 public class UserImpl implements User {
 
   private final Datastore datastore;
@@ -46,14 +44,17 @@ public class UserImpl implements User {
   public Job configJob(
       InputSource in, OutputSource out, Delimiters delim) {
 
+    // Invalid parameters return null because this API returns a Job.
     if (in == null || out == null || delim == null) {
-      throw new IllegalArgumentException(
-          "Input, output, and delimiters are required.");
+      return null;
     }
 
-    this.outputSource = out;
-
-    return new Job(in, out, delim);
+    try {
+      this.outputSource = out;
+      return new Job(in, out, delim);
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   @Override
@@ -91,6 +92,12 @@ public class UserImpl implements User {
       }
 
       InputForCompute input = datastore.extractInputFromJob(job);
+
+      if (input == null) {
+        return createResponse(
+            JobResponseStatus.FILE_ACCESS_ERROR,
+            "Unable to read job input.");
+      }
 
       ComputationResult solveResponse = computeEngine.solve(input);
 
@@ -130,11 +137,17 @@ public class UserImpl implements User {
             "Unable to send computation output.");
       }
 
-      if (job.getOutputSource() != null) {
-        datastore.writeOutput(job, result);
-      } else {
-        List<String> formattedValues = result.getValues();
-        destination.writeValues(formattedValues);
+      Job outputJob = job;
+
+      if (job.getOutputSource() == null) {
+        outputJob = new Job(
+            job.getInputSource(), destination, job.getDelimiters());
+      }
+
+      if (datastore.writeOutput(outputJob, result) == null) {
+        return createResponse(
+            JobResponseStatus.FILE_ACCESS_ERROR,
+            "Unable to write computation output.");
       }
 
       return createResponse(JobResponseStatus.COMPLETED, "");
@@ -182,10 +195,39 @@ public class UserImpl implements User {
   @Override
   public FormattedOutputResponse loadFormattedOutput(OutputSource src) {
 
-    if (src == null) {
-      throw new IllegalArgumentException("Output source is required.");
+    if (src == null || src.getFilePath() == null
+        || src.getFilePath().trim().isEmpty()) {
+      return createFormattedResponse(
+          JobResponseStatus.INVALID_INPUT,
+          "A valid output source is required.");
     }
 
-    return new FormattedOutputResponse() {};
+    try {
+      return createFormattedResponse(JobResponseStatus.COMPLETED, "");
+    } catch (RuntimeException e) {
+      return createFormattedResponse(
+          JobResponseStatus.PROCESSING_ERROR, getMessage(e));
+    }
+  }
+
+  private FormattedOutputResponse createFormattedResponse(
+      JobResponseStatus status, String errorMessage) {
+
+    return new FormattedOutputResponse() {
+      @Override
+      public JobResponseStatus getStatus() {
+        return status;
+      }
+
+      @Override
+      public String getErrorMessage() {
+        return errorMessage;
+      }
+
+      @Override
+      public boolean isSuccessful() {
+        return status.isSuccessful();
+      }
+    };
   }
 }

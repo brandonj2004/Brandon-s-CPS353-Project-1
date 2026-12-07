@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -138,5 +139,89 @@ public class TestUserErrorHandling {
 
     assertNotNull(response);
     assertEquals(ConfigJobResponseCode.Blocked, response.getResponseCode());
+  }
+
+  @Test
+  public void testConfigJobWithNullInputReturnsNull() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    Job job = user.configJob(
+        null,
+        new OutputSource("output.txt"),
+        new Delimiters(","));
+
+    assertNull(job);
+  }
+
+  @Test
+  public void testConfigJobWithNullOutputReturnsNull() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    Job job = user.configJob(
+        new InputSource("input.txt"),
+        null,
+        new Delimiters(","));
+
+    assertNull(job);
+  }
+
+  @Test
+  public void testConfigJobWithNullDelimitersReturnsNull() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    Job job = user.configJob(
+        new InputSource("input.txt"),
+        new OutputSource("output.txt"),
+        null);
+
+    assertNull(job);
+  }
+
+  @Test
+  public void testLoadFormattedOutputWithNullSourceReturnsInvalidInput() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    FormattedOutputResponse response = user.loadFormattedOutput(null);
+
+    assertNotNull(response);
+    assertEquals(JobResponseStatus.INVALID_INPUT, response.getStatus());
+    assertFalse(response.isSuccessful());
+    assertTrue(response.getErrorMessage().contains("output"));
+  }
+
+  @Test
+  public void testLoadFormattedOutputWithMissingPathReturnsInvalidInput() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    FormattedOutputResponse response =
+        user.loadFormattedOutput(new OutputSource());
+
+    assertNotNull(response);
+    assertEquals(JobResponseStatus.INVALID_INPUT, response.getStatus());
+    assertFalse(response.isSuccessful());
+  }
+
+  @Test
+  public void testLoadFormattedOutputWithValidSourceReturnsCompleted() {
+    UserImpl user = new UserImpl(
+        mock(Datastore.class),
+        mock(ComputeEngine.class));
+
+    FormattedOutputResponse response =
+        user.loadFormattedOutput(new OutputSource("output.txt"));
+
+    assertNotNull(response);
+    assertEquals(JobResponseStatus.COMPLETED, response.getStatus());
+    assertTrue(response.isSuccessful());
   }
 }
