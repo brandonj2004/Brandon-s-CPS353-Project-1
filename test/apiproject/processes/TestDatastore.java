@@ -218,7 +218,7 @@ public class TestDatastore {
         new Delimiters(","));
 
     assertNull(datastore.extractInputFromJob(job));
-}
+  }
 
   @Test
   public void testGetJobWithNonpositiveIDReturnsNull() {
