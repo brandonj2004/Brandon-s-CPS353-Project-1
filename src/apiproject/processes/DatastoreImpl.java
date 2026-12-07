@@ -30,58 +30,77 @@ public class DatastoreImpl implements Datastore {
   @Override
   public SetIDResponse setID(Job job, JobIdentifier jobId) {
     if (job == null || jobId == null || jobId.getID() <= 0) {
-      throw new IllegalArgumentException("A valid job and job ID are required.");
+      return null;
     }
 
-    assignedJobIDs.put(job, jobId.getID());
+    try {
+      assignedJobIDs.put(job, jobId.getID());
 
-    return new SetIDResponse() {
-    };
+      return new SetIDResponse() {
+      };
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   @Override
   public Status isComplete(Job job) {
     if (job == null) {
-      throw new IllegalArgumentException("Job is required.");
-    }
-
-    Integer jobID = assignedJobIDs.get(job);
-
-    if (jobID == null) {
       return Status.INCOMPLETE;
     }
 
-    return jobStatuses.getOrDefault(jobID, Status.INCOMPLETE);
+    try {
+      Integer jobID = assignedJobIDs.get(job);
+
+      if (jobID == null) {
+        return Status.INCOMPLETE;
+      }
+
+      return jobStatuses.getOrDefault(jobID, Status.INCOMPLETE);
+    } catch (RuntimeException e) {
+      return Status.INCOMPLETE;
+    }
   }
 
   @Override
   public WriteJobResponse writeJob(Job job, Status status) {
     if (job == null || status == null) {
-      throw new IllegalArgumentException("Job and status are required.");
+      return null;
     }
 
-    Integer jobID = assignedJobIDs.get(job);
+    try {
+      Integer jobID = assignedJobIDs.get(job);
 
-    if (jobID == null) {
-      throw new IllegalArgumentException("Job must have an ID before it is stored.");
+      if (jobID == null) {
+        return null;
+      }
+
+      jobs.put(jobID, job);
+      jobStatuses.put(jobID, status);
+
+      return new WriteJobResponse() {
+      };
+    } catch (RuntimeException e) {
+      return null;
     }
-
-    jobs.put(jobID, job);
-    jobStatuses.put(jobID, status);
-
-    return new WriteJobResponse() {
-    };
   }
 
   @Override
   public JobRequestResponse requestJob(JobIdentifier jobId) {
-    if (jobId == null || jobId.getID() <= 0
-        || !jobs.containsKey(jobId.getID())) {
+    if (jobId == null || jobId.getID() <= 0) {
       return null;
     }
 
-    return new JobRequestResponse() {
-    };
+    try {
+      if (!jobs.containsKey(jobId.getID())) {
+        return null;
+      }
+
+      return new JobRequestResponse() {
+      };
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   @Override
@@ -90,7 +109,11 @@ public class DatastoreImpl implements Datastore {
       return null;
     }
 
-    return jobs.get(jobId.getID());
+    try {
+      return jobs.get(jobId.getID());
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   @Override
@@ -98,13 +121,13 @@ public class DatastoreImpl implements Datastore {
     if (job == null || job.getInputSource() == null
         || job.getInputSource().getFilePath() == null
         || job.getInputSource().getFilePath().trim().isEmpty()) {
-      throw new IllegalArgumentException("Job input file is required.");
+      return null;
     }
 
     try {
       return new InputForCompute(job.getInputSource().readValues());
     } catch (IOException | RuntimeException e) {
-      throw new IllegalStateException("Unable to read input file.", e);
+      return null;
     }
   }
 
@@ -113,32 +136,32 @@ public class DatastoreImpl implements Datastore {
     if (job == null || job.getOutputSource() == null
         || job.getOutputSource().getFilePath() == null
         || job.getOutputSource().getFilePath().trim().isEmpty()) {
-      throw new IllegalArgumentException("Job output file is required.");
+      return null;
     }
 
     if (output == null || output.getValues() == null) {
-      throw new IllegalArgumentException("Computed output is required.");
+      return null;
     }
-
-    OutputSource destination = job.getOutputSource();
-    Delimiters delimiters = destination.getDelimiters();
-
-    String separator = ",";
-
-    if (job.getDelimiters() != null) {
-      separator = job.getDelimiters().getSeparator();
-    } else if (delimiters != null) {
-      separator = delimiters.getSeparator();
-    }
-
-    if (separator == null) {
-      throw new IllegalArgumentException("Output delimiter is required.");
-    }
-
-    String formattedOutput =
-        String.join(separator, output.getValues());
 
     try {
+      OutputSource destination = job.getOutputSource();
+      Delimiters delimiters = destination.getDelimiters();
+
+      String separator = ",";
+
+      if (job.getDelimiters() != null) {
+        separator = job.getDelimiters().getSeparator();
+      } else if (delimiters != null) {
+        separator = delimiters.getSeparator();
+      }
+
+      if (separator == null) {
+        return null;
+      }
+
+      String formattedOutput =
+          String.join(separator, output.getValues());
+
       Files.write(
           Paths.get(destination.getFilePath()),
           formattedOutput.getBytes(StandardCharsets.UTF_8));
@@ -147,7 +170,7 @@ public class DatastoreImpl implements Datastore {
       };
 
     } catch (IOException | RuntimeException e) {
-      throw new IllegalStateException("Unable to write output file.", e);
+      return null;
     }
   }
 }

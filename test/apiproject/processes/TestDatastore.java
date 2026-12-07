@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestDatastore {
@@ -88,7 +87,7 @@ public class TestDatastore {
   }
 
   @Test
-  public void testMissingInputFilePathThrowsException() {
+  public void testMissingInputFilePathReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Job job = new Job(
@@ -96,13 +95,11 @@ public class TestDatastore {
         new OutputSource(),
         new Delimiters(","));
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.extractInputFromJob(job));
+    assertNull(datastore.extractInputFromJob(job));
   }
 
   @Test
-  public void testMissingOutputFilePathThrowsException() {
+  public void testMissingOutputFilePathReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Job job = new Job(
@@ -117,9 +114,7 @@ public class TestDatastore {
       }
     };
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.writeOutput(job, output));
+    assertNull(datastore.writeOutput(job, output));
   }
 
   @Test
@@ -177,16 +172,14 @@ public class TestDatastore {
   }
 
   @Test
-  public void testSetIDWithNullJobThrowsException() {
+  public void testSetIDWithNullJobReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.setID(null, new JobIdentifier(1)));
+    assertNull(datastore.setID(null, new JobIdentifier(1)));
   }
 
   @Test
-  public void testWriteJobWithNullStatusThrowsException() {
+  public void testWriteJobWithNullStatusReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Job job = new Job(
@@ -196,9 +189,7 @@ public class TestDatastore {
 
     datastore.setID(job, new JobIdentifier(1));
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.writeJob(job, null));
+    assertNull(datastore.writeJob(job, null));
   }
 
   @Test
@@ -216,7 +207,7 @@ public class TestDatastore {
   }
 
   @Test
-  public void testExtractInputFromMissingFileThrowsException() {
+  public void testExtractInputFromMissingFileReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Path missingFile = tempDir.resolve("missing.txt");
@@ -226,9 +217,7 @@ public class TestDatastore {
         new OutputSource(),
         new Delimiters(","));
 
-    assertThrows(
-        RuntimeException.class,
-        () -> datastore.extractInputFromJob(job));
+    assertNull(datastore.extractInputFromJob(job));
 }
 
   @Test
@@ -248,21 +237,16 @@ public class TestDatastore {
   }
 
   @Test
-  public void testSetIDWithNonpositiveIDThrowsException() {
+  public void testSetIDWithNonpositiveIDReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
     Job job = new Job();
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.setID(job, new JobIdentifier(0)));
-
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.setID(job, new JobIdentifier(-1)));
+    assertNull(datastore.setID(job, new JobIdentifier(0)));
+    assertNull(datastore.setID(job, new JobIdentifier(-1)));
   }
 
   @Test
-  public void testExtractInputWithInvalidNumberThrowsException() throws Exception {
+  public void testExtractInputWithInvalidNumberReturnsNull() throws Exception {
     DatastoreImpl datastore = new DatastoreImpl();
     Path inputFile = tempDir.resolve("invalid.txt");
     Files.write(inputFile, Arrays.asList("not-a-number"));
@@ -272,8 +256,6 @@ public class TestDatastore {
         new OutputSource(),
         new Delimiters(","));
 
-    assertThrows(
-        IllegalStateException.class,
-        () -> datastore.extractInputFromJob(job));
+    assertNull(datastore.extractInputFromJob(job));
   }
 }

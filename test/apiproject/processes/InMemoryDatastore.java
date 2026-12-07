@@ -22,7 +22,12 @@ public class InMemoryDatastore implements Datastore {
 
   @Override
   public SetIDResponse setID(Job job, JobIdentifier jobId) {
-    return null;
+    if (job == null || jobId == null || jobId.getID() <= 0) {
+      return null;
+    }
+
+    return new SetIDResponse() {
+    };
   }
 
   @Override
@@ -32,7 +37,12 @@ public class InMemoryDatastore implements Datastore {
 
   @Override
   public WriteJobResponse writeJob(Job job, Status status) {
-    return null;
+    if (job == null || status == null) {
+      return null;
+    }
+
+    return new WriteJobResponse() {
+    };
   }
 
   @Override
