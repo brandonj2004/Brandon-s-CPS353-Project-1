@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestDatastore {
@@ -40,6 +39,7 @@ public class TestDatastore {
 
     InputForCompute input = datastore.extractInputFromJob(job);
 
+    assertNotNull(input);
     assertEquals(Arrays.asList(1, 2, 3), input.getValues());
   }
 
@@ -57,6 +57,7 @@ public class TestDatastore {
 
     InputForCompute input = datastore.extractInputFromJob(job);
 
+    assertNotNull(input);
     assertEquals(Arrays.asList(1, 2, 3), input.getValues());
   }
 
@@ -74,11 +75,13 @@ public class TestDatastore {
     OutputValue output = new OutputValue() {
       @Override
       public List<String> getValues() {
-        return Arrays.asList("1", "2 -> 1", "3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1");
+        return Arrays.asList(
+            "1", "2 -> 1",
+            "3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1");
       }
     };
 
-    datastore.writeOutput(job, output);
+    assertNotNull(datastore.writeOutput(job, output));
 
     String writtenText = Files.readString(outputFile);
 
@@ -88,7 +91,7 @@ public class TestDatastore {
   }
 
   @Test
-  public void testMissingInputFilePathThrowsException() {
+  public void testMissingInputFilePathReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Job job = new Job(
@@ -96,13 +99,11 @@ public class TestDatastore {
         new OutputSource(),
         new Delimiters(","));
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.extractInputFromJob(job));
+    assertNull(datastore.extractInputFromJob(job));
   }
 
   @Test
-  public void testMissingOutputFilePathThrowsException() {
+  public void testMissingOutputFilePathReturnsNull() {
     DatastoreImpl datastore = new DatastoreImpl();
 
     Job job = new Job(
@@ -117,9 +118,7 @@ public class TestDatastore {
       }
     };
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> datastore.writeOutput(job, output));
+    assertNull(datastore.writeOutput(job, output));
   }
 
   @Test
@@ -174,5 +173,93 @@ public class TestDatastore {
 
     assertNull(datastore.requestJob(new JobIdentifier(999)));
     assertNull(datastore.getJob(new JobIdentifier(999)));
+  }
+
+  @Test
+  public void testSetIDWithNullJobReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    assertNull(datastore.setID(null, new JobIdentifier(1)));
+  }
+
+  @Test
+  public void testWriteJobWithNullStatusReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    Job job = new Job(
+        new InputSource("input.txt"),
+        new OutputSource("output.txt"),
+        new Delimiters(","));
+
+    datastore.setID(job, new JobIdentifier(1));
+
+    assertNull(datastore.writeJob(job, null));
+  }
+
+  @Test
+  public void testRequestJobWithNullIDReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    assertNull(datastore.requestJob(null));
+  }
+
+  @Test
+  public void testGetJobWithNullIDReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    assertNull(datastore.getJob(null));
+  }
+
+  @Test
+  public void testExtractInputFromMissingFileReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    Path missingFile = tempDir.resolve("missing.txt");
+
+    Job job = new Job(
+        new InputSource(missingFile.toString()),
+        new OutputSource(),
+        new Delimiters(","));
+
+    assertNull(datastore.extractInputFromJob(job));
+  }
+
+  @Test
+  public void testGetJobWithNonpositiveIDReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    assertNull(datastore.getJob(new JobIdentifier(0)));
+    assertNull(datastore.getJob(new JobIdentifier(-1)));
+  }
+
+  @Test
+  public void testRequestJobWithNonpositiveIDReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+
+    assertNull(datastore.requestJob(new JobIdentifier(0)));
+    assertNull(datastore.requestJob(new JobIdentifier(-1)));
+  }
+
+  @Test
+  public void testSetIDWithNonpositiveIDReturnsNull() {
+    DatastoreImpl datastore = new DatastoreImpl();
+    Job job = new Job();
+
+    assertNull(datastore.setID(job, new JobIdentifier(0)));
+    assertNull(datastore.setID(job, new JobIdentifier(-1)));
+  }
+
+  @Test
+  public void testExtractInputWithInvalidNumberReturnsNull() throws Exception {
+    DatastoreImpl datastore = new DatastoreImpl();
+    Path inputFile = tempDir.resolve("invalid.txt");
+    Files.write(inputFile, Arrays.asList("not-a-number"));
+
+    Job job = new Job(
+        new InputSource(inputFile.toString()),
+        new OutputSource(),
+        new Delimiters(","));
+
+    assertNull(datastore.extractInputFromJob(job));
   }
 }
