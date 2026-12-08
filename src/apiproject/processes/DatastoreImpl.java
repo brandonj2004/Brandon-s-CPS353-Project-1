@@ -21,14 +21,14 @@ public class DatastoreImpl implements Datastore {
   private int recentJobID = 0;
 
   @Override
-  public JobIdentifier getRecentJobID() {
+  public synchronized JobIdentifier getRecentJobID() {
     // No parameters are supplied, so there is nothing to validate.
     recentJobID = nextJobID++;
     return new JobIdentifier(recentJobID);
   }
 
   @Override
-  public SetIDResponse setID(Job job, JobIdentifier jobId) {
+  public synchronized SetIDResponse setID(Job job, JobIdentifier jobId) {
     if (job == null || jobId == null || jobId.getID() <= 0) {
       return null;
     }
@@ -44,7 +44,7 @@ public class DatastoreImpl implements Datastore {
   }
 
   @Override
-  public Status isComplete(Job job) {
+  public synchronized Status isComplete(Job job) {
     if (job == null) {
       return Status.INCOMPLETE;
     }
@@ -63,7 +63,7 @@ public class DatastoreImpl implements Datastore {
   }
 
   @Override
-  public WriteJobResponse writeJob(Job job, Status status) {
+  public synchronized WriteJobResponse writeJob(Job job, Status status) {
     if (job == null || status == null) {
       return null;
     }
@@ -86,7 +86,7 @@ public class DatastoreImpl implements Datastore {
   }
 
   @Override
-  public JobRequestResponse requestJob(JobIdentifier jobId) {
+  public synchronized JobRequestResponse requestJob(JobIdentifier jobId) {
     if (jobId == null || jobId.getID() <= 0) {
       return null;
     }
@@ -104,7 +104,7 @@ public class DatastoreImpl implements Datastore {
   }
 
   @Override
-  public Job getJob(JobIdentifier jobId) {
+  public synchronized Job getJob(JobIdentifier jobId) {
     if (jobId == null || jobId.getID() <= 0) {
       return null;
     }

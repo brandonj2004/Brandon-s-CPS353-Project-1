@@ -6,7 +6,7 @@ import apiproject.network.InMemoryInputSource;
 import apiproject.network.InMemoryOutputSource;
 import apiproject.network.JobResponseStatus;
 import apiproject.network.JobSubmissionResponse;
-import apiproject.network.UserImpl;
+import apiproject.network.MultithreadedUser;
 import apiproject.processes.InMemoryDatastore;
 import apiproject.processes.Job;
 
@@ -31,7 +31,7 @@ public class ComputeEngineIntegrationTest {
     InMemoryDatastore datastore =
         new InMemoryDatastore(input, output);
 
-    UserImpl user = new UserImpl(datastore, computeEngine);
+    MultithreadedUser user = new MultithreadedUser(datastore, computeEngine);
     Delimiters delimiters = new Delimiters(",");
 
     user.configJobRequest(input, output, delimiters);
@@ -48,5 +48,6 @@ public class ComputeEngineIntegrationTest {
     );
 
     assertEquals(expectedOutput, output.outputValues);
+    user.shutdown();
   }
 }

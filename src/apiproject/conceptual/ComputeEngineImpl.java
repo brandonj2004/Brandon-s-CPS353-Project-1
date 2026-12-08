@@ -8,8 +8,6 @@ import java.util.List;
 
 public class ComputeEngineImpl implements ComputeEngine {
 
-  private OutputValue computedOutput;
-
   @Override
   public ComputationResult solve(InputForCompute input) {
 
@@ -50,7 +48,7 @@ public class ComputeEngineImpl implements ComputeEngine {
         results.add(sequence);
       }
 
-      computedOutput = new OutputValue() {
+      OutputValue output = new OutputValue() {
         @Override
         public List<String> getValues() {
           return new ArrayList<>(results);
@@ -58,7 +56,7 @@ public class ComputeEngineImpl implements ComputeEngine {
       };
 
       return createComputationResult(
-          JobResponseStatus.COMPLETED, computedOutput);
+          JobResponseStatus.COMPLETED, output);
 
     } catch (RuntimeException e) {
       return createComputationResult(
@@ -90,7 +88,6 @@ public class ComputeEngineImpl implements ComputeEngine {
         return createOutputStatus(JobResponseStatus.INVALID_INPUT);
       }
 
-      computedOutput = val;
       return createOutputStatus(JobResponseStatus.COMPLETED);
 
     } catch (RuntimeException e) {
