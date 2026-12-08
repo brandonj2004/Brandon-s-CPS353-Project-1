@@ -59,7 +59,7 @@ public class TestUser {
     verify(computeEngine).solve(input);
     verify(computeEngine).sendOutput(output);
     verify(datastore).writeOutput(job, output);
-      user.shutdown();
+    user.shutdown();
   }
 
   @Test
@@ -71,6 +71,6 @@ public class TestUser {
     assertEquals(
         ConfigJobResponseCode.Blocked,
         response.getResponseCode());
-      user.shutdown();
+    user.shutdown();
   }
 }
