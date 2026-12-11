@@ -24,16 +24,15 @@ public class TestUser {
   public void testUserCanBeCreated() {
     Datastore datastore = mock(Datastore.class);
     ComputeEngine computeEngine = mock(ComputeEngine.class);
-    MultithreadedUser user = new MultithreadedUser(datastore, computeEngine);
+    UserImpl user = new UserImpl(datastore, computeEngine);
     assertNotNull(user);
-    user.shutdown();
   }
 
   @Test
   public void testSubmitJobCoordinatesDatastoreAndComputeEngine() {
     Datastore datastore = mock(Datastore.class);
     ComputeEngine computeEngine = mock(ComputeEngine.class);
-    MultithreadedUser user = new MultithreadedUser(datastore, computeEngine);
+    UserImpl user = new UserImpl(datastore, computeEngine);
     Job job = new Job(
         new InputSource("input.txt"),
         new OutputSource("output.txt"),
@@ -59,18 +58,16 @@ public class TestUser {
     verify(computeEngine).solve(input);
     verify(computeEngine).sendOutput(output);
     verify(datastore).writeOutput(job, output);
-    user.shutdown();
   }
 
   @Test
   public void testConfigJobRequestBlocksMissingInput() {
-    MultithreadedUser user = new MultithreadedUser(null, null);
+    UserImpl user = new UserImpl(null, null);
     ConfigJobResponse response =
         user.configJobRequest(null, new OutputSource(), null);
 
     assertEquals(
         ConfigJobResponseCode.Blocked,
         response.getResponseCode());
-    user.shutdown();
   }
 }

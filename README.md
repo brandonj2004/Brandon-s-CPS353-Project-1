@@ -14,6 +14,20 @@ This computation can be CPU intensive for larger input values because the system
 
 
 
+## Multithreaded Coordinator
+
+The `MultithreadedUser` coordinator uses a fixed thread pool to process
+computation inputs concurrently.
+
+- `MAX_THREADS` is set to **4**, limiting the thread pool to four worker threads.
+- Each input value is submitted as an individual `ComputeEngine` task.
+- Each task returns a `Future<ComputationResult>`.
+- Results are collected in the same order as the original input values so
+  the final output preserves the input order.
+
+This allows multiple Collatz computations to run concurrently while
+maintaining an organized output sequence.
+
 ## System Architecture
 ```mermaid
 flowchart TD
