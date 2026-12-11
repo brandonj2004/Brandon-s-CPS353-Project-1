@@ -9,21 +9,45 @@ import java.util.List;
 public class InputSource {
 
   private final String filePath;
+  private final List<Integer> values;
 
   public InputSource() {
     this.filePath = null;
+    this.values = null;
   }
 
   public InputSource(String filePath) {
     this.filePath = filePath;
+    this.values = null;
+  }
+
+  public InputSource(List<Integer> values) {
+    this.filePath = null;
+    this.values = new ArrayList<>(values);
   }
 
   public String getFilePath() {
     return filePath;
   }
 
+  public List<Integer> getValues() {
+    if (values == null) {
+      return null;
+    }
+
+    return new ArrayList<>(values);
+  }
+
   public List<Integer> readValues() throws IOException {
-    List<Integer> values = new ArrayList<>();
+    if (values != null) {
+      return new ArrayList<>(values);
+    }
+
+    if (filePath == null || filePath.trim().isEmpty()) {
+      throw new IOException("Input file path is required.");
+    }
+
+    List<Integer> result = new ArrayList<>();
 
     List<String> lines = Files.readAllLines(Paths.get(filePath));
 
@@ -32,10 +56,11 @@ public class InputSource {
 
       for (String number : numbers) {
         if (!number.isEmpty()) {
-          values.add(Integer.parseInt(number));
+          result.add(Integer.parseInt(number));
         }
       }
     }
-    return values;
+
+    return result;
   }
 }

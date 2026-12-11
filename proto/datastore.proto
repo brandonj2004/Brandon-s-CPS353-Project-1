@@ -28,6 +28,8 @@ message JobData {
   bool has_input_source = 5;
   bool has_output_source = 6;
   bool has_delimiters = 7;
+  repeated int32 input_values = 8;
+  bool has_input_values = 9;
 }
 
 message JobIDResponse {

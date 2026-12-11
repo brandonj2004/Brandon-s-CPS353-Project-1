@@ -43,7 +43,9 @@ public class DatastoreGrpcService
     OutputSource outputSource = null;
     Delimiters delimiters = null;
 
-    if (data.getHasInputSource()) {
+    if (data.getHasInputValues()) {
+      inputSource = new InputSource(data.getInputValuesList());
+    } else if (data.getHasInputSource()) {
       inputSource = new InputSource(data.getInputFilePath());
     }
 
@@ -70,7 +72,13 @@ public class DatastoreGrpcService
 
     if (job.getInputSource() != null) {
       data.setHasInputSource(true);
-      data.setInputFilePath(job.getInputSource().getFilePath());
+
+      if (job.getInputSource().getValues() != null) {
+        data.setHasInputValues(true);
+        data.addAllInputValues(job.getInputSource().getValues());
+      } else {
+        data.setInputFilePath(job.getInputSource().getFilePath());
+      }
     }
 
     if (job.getOutputSource() != null) {
@@ -276,7 +284,7 @@ public class DatastoreGrpcService
       if (input == null) {
         response.setSuccess(false);
         response.setErrorMessage(
-            "Unable to read the input file.");
+            "Unable to read the input source.");
       } else {
         response.setSuccess(true);
         response.addAllValues(input.getValues());
