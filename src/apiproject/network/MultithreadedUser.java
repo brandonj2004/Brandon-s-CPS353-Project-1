@@ -205,10 +205,31 @@ public class MultithreadedUser implements User {
 
   public List<JobSubmissionResponse> submitJobs(List<Job> jobs) {
 
+    List<Future<JobSubmissionResponse>> futures = new ArrayList<>();
     List<JobSubmissionResponse> responses = new ArrayList<>();
 
     for (Job job : jobs) {
-      responses.add(submitJob(job));
+      futures.add(threadPool.submit(() -> {
+        User user = new UserImpl(datastore, computeEngine);
+        return user.submitJob(job);
+      }));
+    }
+
+    for (Future<JobSubmissionResponse> future : futures) {
+      try {
+        responses.add(future.get());
+
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        responses.add(createResponse(
+            JobResponseStatus.PROCESSING_ERROR,
+            "Job processing was interrupted."));
+
+      } catch (ExecutionException e) {
+        responses.add(createResponse(
+            JobResponseStatus.PROCESSING_ERROR,
+            "Job processing failed."));
+      }
     }
 
     return responses;
