@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "apiproject.grpc.datastore";
+option java_outer_classname = "DatastoreProto";
+
+package datastore;
+
+service DatastoreService {
+  rpc GetRecentJobID (EmptyRequest) returns (JobIDResponse);
+  rpc SetID (SetIDRequest) returns (OperationResponse);
+  rpc IsComplete (JobRequest) returns (StatusResponse);
+  rpc WriteJob (WriteJobRequest) returns (OperationResponse);
+  rpc RequestJob (JobRequest) returns (OperationResponse);
+  rpc GetJob (JobRequest) returns (JobResponse);
+  rpc ExtractInputFromJob (JobData) returns (InputResponse);
+  rpc WriteOutput (WriteOutputRequest) returns (OperationResponse);
+}
+
+message EmptyRequest {
+}
+
+message JobData {
+  int32 job_id = 1;
+  string input_file_path = 2;
+  string output_file_path = 3;
+  string delimiter = 4;
+  bool has_input_source = 5;
+  bool has_output_source = 6;
+  bool has_delimiters = 7;
+}
+
+message JobIDResponse {
+  int32 job_id = 1;
+}
+
+message SetIDRequest {
+  JobData job = 1;
+  int32 job_id = 2;
+}
+
+message JobRequest {
+  int32 job_id = 1;
+}
+
+message WriteJobRequest {
+  JobData job = 1;
+  bool complete = 2;
+}
+
+message StatusResponse {
+  bool complete = 1;
+}
+
+message JobResponse {
+  bool found = 1;
+  JobData job = 2;
+}
+
+message InputResponse {
+  bool success = 1;
+  repeated int32 values = 2;
+  string error_message = 3;
+}
+
+message WriteOutputRequest {
+  JobData job = 1;
+  repeated string values = 2;
+}
+
+message OperationResponse {
+  bool success = 1;
+  string error_message = 2;
+}
