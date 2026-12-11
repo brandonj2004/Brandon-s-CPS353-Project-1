@@ -27,102 +27,102 @@ import java.util.concurrent.TimeUnit;
 
 public class TestGrpcDatastoreClient {
 
-    @Test
-    public void testClientCanBeConstructed() {
-        GrpcDatastoreClient client =
-            new GrpcDatastoreClient("localhost", 50052);
+  @Test
+  public void testClientCanBeConstructed() {
+    GrpcDatastoreClient client =
+        new GrpcDatastoreClient("localhost", 50052);
 
-        client.shutdown();
-    }
+    client.shutdown();
+  }
 
-    @Test
-    public void testCompleteDatastoreWorkflowOverGrpc() throws Exception {
+  @Test
+  public void testCompleteDatastoreWorkflowOverGrpc() throws Exception {
 
-        Server server = ServerBuilder.forPort(0)
-            .addService(new DatastoreGrpcService(new DatastoreImpl()))
-            .build()
-            .start();
+    Server server = ServerBuilder.forPort(0)
+        .addService(new DatastoreGrpcService(new DatastoreImpl()))
+        .build()
+        .start();
 
-        GrpcDatastoreClient client =
-            new GrpcDatastoreClient("localhost", server.getPort());
+    GrpcDatastoreClient client =
+        new GrpcDatastoreClient("localhost", server.getPort());
 
-        Path inputFile = Files.createTempFile("grpc-input", ".txt");
-        Path outputFile = Files.createTempFile("grpc-output", ".txt");
+    Path inputFile = Files.createTempFile("grpc-input", ".txt");
+    Path outputFile = Files.createTempFile("grpc-output", ".txt");
 
-        try {
-            Files.writeString(inputFile, "6,3");
+    try {
+      Files.writeString(inputFile, "6,3");
 
-            Delimiters delimiters = new Delimiters("|");
+      Delimiters delimiters = new Delimiters("|");
 
-            Job job = new Job(
-                new InputSource(inputFile.toString()),
-                new OutputSource(outputFile.toString(), delimiters),
-                delimiters
-            );
+      Job job = new Job(
+          new InputSource(inputFile.toString()),
+          new OutputSource(outputFile.toString(), delimiters),
+          delimiters
+      );
 
-            JobIdentifier jobID = client.getRecentJobID();
+      JobIdentifier jobID = client.getRecentJobID();
 
-            Assertions.assertNotNull(jobID);
-            Assertions.assertTrue(jobID.getID() > 0);
+      Assertions.assertNotNull(jobID);
+      Assertions.assertTrue(jobID.getID() > 0);
 
-            SetIDResponse setIDResponse = client.setID(job, jobID);
+      SetIDResponse setIDResponse = client.setID(job, jobID);
 
-            Assertions.assertNotNull(setIDResponse);
+      Assertions.assertNotNull(setIDResponse);
 
-            Assertions.assertEquals(Status.INCOMPLETE, client.isComplete(job));
+      Assertions.assertEquals(Status.INCOMPLETE, client.isComplete(job));
 
-            WriteJobResponse writeJobResponse =
-                client.writeJob(job, Status.INCOMPLETE);
+      WriteJobResponse writeJobResponse =
+          client.writeJob(job, Status.INCOMPLETE);
 
-            Assertions.assertNotNull(writeJobResponse);
+      Assertions.assertNotNull(writeJobResponse);
 
-            JobRequestResponse requestResponse =
-                client.requestJob(jobID);
+      JobRequestResponse requestResponse =
+          client.requestJob(jobID);
 
-            Assertions.assertNotNull(requestResponse);
+      Assertions.assertNotNull(requestResponse);
 
-            Job retrievedJob = client.getJob(jobID);
+      Job retrievedJob = client.getJob(jobID);
 
-            Assertions.assertNotNull(retrievedJob);
-            Assertions.assertEquals(
-                inputFile.toString(),
-                retrievedJob.getInputSource().getFilePath()
-            );
+      Assertions.assertNotNull(retrievedJob);
+      Assertions.assertEquals(
+          inputFile.toString(),
+          retrievedJob.getInputSource().getFilePath()
+      );
 
-            InputForCompute input = client.extractInputFromJob(job);
+      InputForCompute input = client.extractInputFromJob(job);
 
-            Assertions.assertNotNull(input);
-            Assertions.assertEquals(Arrays.asList(6, 3), input.getValues());
+      Assertions.assertNotNull(input);
+      Assertions.assertEquals(Arrays.asList(6, 3), input.getValues());
 
-            OutputValue output = new OutputValue() {
-                @Override
-                public List<String> getValues() {
-                    return Arrays.asList("6 -> 3", "3 -> 10");
-                }
-            };
-
-            WriteJobResponse outputResponse =
-                client.writeOutput(job, output);
-
-            Assertions.assertNotNull(outputResponse);
-
-            Assertions.assertEquals(
-                "6 -> 3|3 -> 10",
-                Files.readString(outputFile)
-            );
-
-            WriteJobResponse completedResponse =
-                client.writeJob(job, Status.COMPLETE);
-
-            Assertions.assertNotNull(completedResponse);
-            Assertions.assertEquals(Status.COMPLETE, client.isComplete(job));
-
-        } finally {
-            client.shutdown();
-            server.shutdownNow();
-            server.awaitTermination(5, TimeUnit.SECONDS);
-            Files.deleteIfExists(inputFile);
-            Files.deleteIfExists(outputFile);
+      OutputValue output = new OutputValue() {
+        @Override
+        public List<String> getValues() {
+          return Arrays.asList("6 -> 3", "3 -> 10");
         }
+      };
+
+      WriteJobResponse outputResponse =
+          client.writeOutput(job, output);
+
+      Assertions.assertNotNull(outputResponse);
+
+      Assertions.assertEquals(
+          "6 -> 3|3 -> 10",
+          Files.readString(outputFile)
+      );
+
+      WriteJobResponse completedResponse =
+          client.writeJob(job, Status.COMPLETE);
+
+      Assertions.assertNotNull(completedResponse);
+      Assertions.assertEquals(Status.COMPLETE, client.isComplete(job));
+
+    } finally {
+      client.shutdown();
+      server.shutdownNow();
+      server.awaitTermination(5, TimeUnit.SECONDS);
+      Files.deleteIfExists(inputFile);
+      Files.deleteIfExists(outputFile);
     }
+  }
 }
