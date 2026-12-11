@@ -17,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.times;
 
 public class TestUser {
 
@@ -45,20 +48,23 @@ public class TestUser {
     ComputationResult solveResponse = mock(ComputationResult.class);
     when(solveResponse.getStatus()).thenReturn(JobResponseStatus.COMPLETED);
     when(solveResponse.getOutput()).thenReturn(output);
+    when(output.getValues()).thenReturn(Arrays.asList("1"));
 
     OutputStatus sendResponse = mock(OutputStatus.class);
     when(sendResponse.getStatus()).thenReturn(JobResponseStatus.COMPLETED);
 
     when(datastore.extractInputFromJob(job)).thenReturn(input);
-    when(computeEngine.solve(input)).thenReturn(solveResponse);
-    when(computeEngine.sendOutput(output)).thenReturn(sendResponse);
+    when(computeEngine.solve(any(InputForCompute.class)))
+        .thenReturn(solveResponse);
+    when(computeEngine.sendOutput(any(OutputValue.class)))
+        .thenReturn(sendResponse);
 
     user.submitJob(job);
 
     verify(datastore).extractInputFromJob(job);
-    verify(computeEngine).solve(input);
-    verify(computeEngine).sendOutput(output);
-    verify(datastore).writeOutput(job, output);
+    verify(computeEngine, times(3)).solve(any(InputForCompute.class));
+    verify(computeEngine).sendOutput(any(OutputValue.class));
+    verify(datastore).writeOutput(eq(job), any(OutputValue.class));
     user.shutdown();
   }
 

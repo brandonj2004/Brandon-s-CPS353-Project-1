@@ -1,17 +1,15 @@
 package threadharness;
 
-import apiproject.network.User;
-import apiproject.network.UserImpl;
-import apiproject.network.MultithreadedUser;
+import apiproject.conceptual.ComputationResult;
 import apiproject.conceptual.ComputeEngine;
 import apiproject.conceptual.ComputeEngineImpl;
-import apiproject.conceptual.ComputationResult;
 import apiproject.conceptual.OutputStatus;
 import apiproject.conceptual.OutputValue;
-import apiproject.processes.Datastore;
+import apiproject.network.MultithreadedUser;
+import apiproject.network.User;
+import apiproject.network.UserImpl;
 import apiproject.processes.DatastoreImpl;
 import apiproject.processes.InputForCompute;
-import apiproject.processes.Job;
 
 import java.io.File;
 import java.io.IOException;
@@ -32,13 +30,14 @@ public class TestMultiUser {
   public void compareMultiAndSingleThreaded() throws Exception {
     int threadCount = 4;
 
-    User singleCoordinator = new UserImpl(new DatastoreImpl(), new ComputeEngineImpl());
+    User singleCoordinator =
+        new UserImpl(new DatastoreImpl(), new ComputeEngineImpl());
 
     CountDownLatch allJobsStarted = new CountDownLatch(threadCount);
-
     CountDownLatch releaseJobs = new CountDownLatch(1);
 
-    ComputeEngine pausedComputeEngine = new PausedComputeEngine(allJobsStarted, releaseJobs);
+    ComputeEngine pausedComputeEngine =
+        new PausedComputeEngine(allJobsStarted, releaseJobs);
 
     MultithreadedUser multiCoordinator =
         new MultithreadedUser(new DatastoreImpl(), pausedComputeEngine);
@@ -76,7 +75,6 @@ public class TestMultiUser {
         multiOutputFiles.add(multiOutput);
 
         String outputPath = multiOutput.getCanonicalPath();
-
         TestUser testUser = multiUsers.get(i);
 
         results.add(clientPool.submit(() -> testUser.run(outputPath)));
@@ -84,11 +82,13 @@ public class TestMultiUser {
 
       boolean started = allJobsStarted.await(5, TimeUnit.SECONDS);
 
-      Assertions.assertTrue(started, "All jobs should reach computation concurrently.");
+      Assertions.assertTrue(
+          started, "All jobs should reach computation concurrently.");
 
       for (File output : multiOutputFiles) {
         Assertions.assertFalse(
-            output.exists(), "Output file should not exist before computation finishes.");
+            output.exists(),
+            "Output file should not exist before computation finishes.");
       }
 
       releaseJobs.countDown();
@@ -97,9 +97,11 @@ public class TestMultiUser {
         future.get();
       }
 
-      List<String> singleThreaded = loadAllOutput(singleThreadFilePrefix, threadCount);
+      List<String> singleThreaded =
+          loadAllOutput(singleThreadFilePrefix, threadCount);
 
-      List<String> multiThreaded = loadAllOutput(multiThreadFilePrefix, threadCount);
+      List<String> multiThreaded =
+          loadAllOutput(multiThreadFilePrefix, threadCount);
 
       Assertions.assertEquals(singleThreaded, multiThreaded);
 
@@ -110,12 +112,12 @@ public class TestMultiUser {
     }
   }
 
-  private List<String> loadAllOutput(String prefix, int threadCount) throws IOException {
+  private List<String> loadAllOutput(String prefix, int threadCount)
+      throws IOException {
     List<String> result = new ArrayList<>();
 
     for (int i = 0; i < threadCount; i++) {
       File output = new File(prefix + i);
-
       result.addAll(Files.readAllLines(output.toPath()));
     }
 
@@ -128,7 +130,8 @@ public class TestMultiUser {
     private final CountDownLatch allJobsStarted;
     private final CountDownLatch releaseJobs;
 
-    PausedComputeEngine(CountDownLatch allJobsStarted, CountDownLatch releaseJobs) {
+    PausedComputeEngine(
+        CountDownLatch allJobsStarted, CountDownLatch releaseJobs) {
       this.allJobsStarted = allJobsStarted;
       this.releaseJobs = releaseJobs;
     }
