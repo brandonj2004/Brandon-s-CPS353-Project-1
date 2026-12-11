@@ -28,7 +28,6 @@ public class GrpcDatastoreClient implements Datastore {
   private final Map<Job, Integer> jobIDs = new IdentityHashMap<>();
 
   public GrpcDatastoreClient(String host, int port) {
-
     channel = ManagedChannelBuilder
         .forAddress(host, port)
         .usePlaintext()
@@ -38,7 +37,6 @@ public class GrpcDatastoreClient implements Datastore {
   }
 
   private JobData toJobData(Job job, int jobID) {
-
     JobData.Builder data = JobData.newBuilder()
         .setJobId(jobID);
 
@@ -48,7 +46,7 @@ public class GrpcDatastoreClient implements Datastore {
       if (job.getInputSource().getValues() != null) {
         data.setHasInputValues(true);
         data.addAllInputValues(job.getInputSource().getValues());
-      } else {
+      } else if (job.getInputSource().getFilePath() != null) {
         data.setInputFilePath(job.getInputSource().getFilePath());
       }
     }
@@ -67,24 +65,30 @@ public class GrpcDatastoreClient implements Datastore {
   }
 
   private int getJobID(Job job) {
-
     Integer id = jobIDs.get(job);
 
     if (id == null) {
-      JobIDResponse response = stub.getRecentJobID(
-          EmptyRequest.newBuilder().build());
+      try {
+        JobIDResponse response = stub.getRecentJobID(
+            EmptyRequest.newBuilder().build());
 
-      id = response.getJobId();
-      jobIDs.put(job, id);
+        id = response.getJobId();
 
-      OperationResponse result = stub.setID(
-          SetIDRequest.newBuilder()
-              .setJob(toJobData(job, id))
-              .setJobId(id)
-              .build());
+        OperationResponse result = stub.setID(
+            SetIDRequest.newBuilder()
+                .setJob(toJobData(job, id))
+                .setJobId(id)
+                .build());
 
-      if (!result.getSuccess()) {
-        jobIDs.remove(job);
+        if (!result.getSuccess()) {
+          return 0;
+        }
+
+        jobIDs.put(job, id);
+
+      } catch (StatusRuntimeException e) {
+        System.out.println("Datastore job ID error: "
+            + e.getStatus());
         return 0;
       }
     }
@@ -94,7 +98,6 @@ public class GrpcDatastoreClient implements Datastore {
 
   @Override
   public synchronized JobIdentifier getRecentJobID() {
-
     try {
       JobIDResponse response = stub.getRecentJobID(
           EmptyRequest.newBuilder().build());
@@ -137,7 +140,6 @@ public class GrpcDatastoreClient implements Datastore {
 
   @Override
   public synchronized Status isComplete(Job job) {
-
     if (job == null) {
       return Status.INCOMPLETE;
     }
@@ -221,7 +223,6 @@ public class GrpcDatastoreClient implements Datastore {
 
   @Override
   public synchronized Job getJob(JobIdentifier jobId) {
-
     if (jobId == null || jobId.getID() <= 0) {
       return null;
     }
@@ -267,13 +268,15 @@ public class GrpcDatastoreClient implements Datastore {
 
   @Override
   public synchronized InputForCompute extractInputFromJob(Job job) {
-
     if (job == null || job.getInputSource() == null) {
       return null;
     }
 
-    boolean hasValues = job.getInputSource().getValues() != null;
-    boolean hasFilePath = job.getInputSource().getFilePath() != null
+    boolean hasValues =
+        job.getInputSource().getValues() != null;
+
+    boolean hasFilePath =
+        job.getInputSource().getFilePath() != null
         && !job.getInputSource().getFilePath().trim().isEmpty();
 
     if (!hasValues && !hasFilePath) {
@@ -287,10 +290,19 @@ public class GrpcDatastoreClient implements Datastore {
         return null;
       }
 
-      InputResponse response = stub.extractInputFromJob(
-          toJobData(job, id));
+      JobData data = toJobData(job, id);
+
+      InputResponse response =
+          stub.extractInputFromJob(data);
 
       if (!response.getSuccess()) {
+        System.out.println("Datastore input error: "
+            + response.getErrorMessage());
+        return null;
+      }
+
+      if (response.getValuesList().isEmpty()) {
+        System.out.println("Datastore returned no input values.");
         return null;
       }
 
@@ -298,6 +310,8 @@ public class GrpcDatastoreClient implements Datastore {
           new ArrayList<>(response.getValuesList()));
 
     } catch (StatusRuntimeException e) {
+      System.out.println("Datastore extraction gRPC error: "
+          + e.getStatus());
       return null;
     }
   }
