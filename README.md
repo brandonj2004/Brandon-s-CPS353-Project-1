@@ -75,3 +75,28 @@ flowchart TD
     C1 --> C3
     C1 --> C4
 ```
+
+## Running the Networked Application
+
+The application runs as three separate processes:
+
+1. The datastore server listens on port `50052`.
+2. The compute server listens on port `50051` and communicates with the datastore.
+3. The Java client connects to the compute server and submits requests.
+
+Start each process in a separate terminal from the project directory.
+
+- **Terminal 1:** `./gradlew --console=plain runDatastoreServer`
+- **Terminal 2:** `./gradlew --console=plain runComputeServer`
+- **Terminal 3:** `./gradlew --console=plain runClient`
+
+The client supports two input options:
+
+- **Manual input:** Enter integers separated by commas or spaces.
+- **File input:** Provide the path to a text file containing integers separated by commas or whitespace.
+
+After selecting the input, provide an output file path. You may enter an optional delimiter to separate the computation results. Press Enter to use the default comma delimiter.
+
+The client reads input files locally, sends integer values to the compute server through gRPC, receives the computation results, and writes them to the selected local output file.
+
+The client displays the server response status and reports whether the computation succeeded or failed.

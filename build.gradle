@@ -92,3 +92,11 @@ tasks.register('runComputeServer', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'apiproject.grpc.compute.ComputeServer'
 }
+
+tasks.register('runClient', JavaExec) {
+    group = 'application'
+    description = 'Starts the Java gRPC computation client.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'apiproject.client.ComputeClient'
+    standardInput = System.in
+}
