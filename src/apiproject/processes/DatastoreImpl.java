@@ -118,9 +118,7 @@ public class DatastoreImpl implements Datastore {
 
   @Override
   public InputForCompute extractInputFromJob(Job job) {
-    if (job == null || job.getInputSource() == null
-        || job.getInputSource().getFilePath() == null
-        || job.getInputSource().getFilePath().trim().isEmpty()) {
+    if (job == null || job.getInputSource() == null) {
       return null;
     }
 

@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "apiproject.grpc.compute";
+option java_outer_classname = "ComputeProto";
+
+package compute;
+
+service ComputeService {
+  rpc SubmitJob (ComputeJobRequest) returns (ComputeJobResponse);
+}
+
+message ComputeJobRequest {
+  repeated int32 input_values = 1;
+  string delimiter = 2;
+}
+
+message ComputeJobResponse {
+  string status = 1;
+  string error_message = 2;
+  repeated string output_values = 3;
+}

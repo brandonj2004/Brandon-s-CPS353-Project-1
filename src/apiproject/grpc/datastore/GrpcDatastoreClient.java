@@ -44,7 +44,13 @@ public class GrpcDatastoreClient implements Datastore {
 
     if (job.getInputSource() != null) {
       data.setHasInputSource(true);
-      data.setInputFilePath(job.getInputSource().getFilePath());
+
+      if (job.getInputSource().getValues() != null) {
+        data.setHasInputValues(true);
+        data.addAllInputValues(job.getInputSource().getValues());
+      } else {
+        data.setInputFilePath(job.getInputSource().getFilePath());
+      }
     }
 
     if (job.getOutputSource() != null) {
@@ -232,8 +238,13 @@ public class GrpcDatastoreClient implements Datastore {
 
       JobData data = response.getJob();
 
-      InputSource input = data.getHasInputSource()
-          ? new InputSource(data.getInputFilePath()) : null;
+      InputSource input = null;
+
+      if (data.getHasInputValues()) {
+        input = new InputSource(data.getInputValuesList());
+      } else if (data.getHasInputSource()) {
+        input = new InputSource(data.getInputFilePath());
+      }
 
       Delimiters delimiters = data.getHasDelimiters()
           ? new Delimiters(data.getDelimiter()) : null;
@@ -257,9 +268,15 @@ public class GrpcDatastoreClient implements Datastore {
   @Override
   public synchronized InputForCompute extractInputFromJob(Job job) {
 
-    if (job == null || job.getInputSource() == null
-        || job.getInputSource().getFilePath() == null
-        || job.getInputSource().getFilePath().trim().isEmpty()) {
+    if (job == null || job.getInputSource() == null) {
+      return null;
+    }
+
+    boolean hasValues = job.getInputSource().getValues() != null;
+    boolean hasFilePath = job.getInputSource().getFilePath() != null
+        && !job.getInputSource().getFilePath().trim().isEmpty();
+
+    if (!hasValues && !hasFilePath) {
       return null;
     }
 

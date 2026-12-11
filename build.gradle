@@ -85,3 +85,10 @@ tasks.register('runDatastoreServer', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'apiproject.grpc.datastore.DatastoreServer'
 }
+
+tasks.register('runComputeServer', JavaExec) {
+    group = 'application'
+    description = 'Starts the gRPC compute server.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'apiproject.grpc.compute.ComputeServer'
+}

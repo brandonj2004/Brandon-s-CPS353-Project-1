@@ -8,6 +8,7 @@ import apiproject.conceptual.OutputValue;
 import apiproject.processes.Datastore;
 import apiproject.processes.Job;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class UserImpl implements User {
@@ -110,7 +111,7 @@ public class UserImpl implements User {
 
       OutputValue result = solveResponse.getOutput();
 
-      if (result == null) {
+      if (result == null || result.getValues() == null) {
         return createResponse(
             JobResponseStatus.PROCESSING_ERROR,
             "Computation returned no output.");
@@ -130,14 +131,16 @@ public class UserImpl implements User {
             "Unable to send computation output.");
       }
 
+      List<String> outputValues = new ArrayList<>(result.getValues());
+
       if (job.getOutputSource() != null) {
         datastore.writeOutput(job, result);
       } else {
-        List<String> formattedValues = result.getValues();
-        destination.writeValues(formattedValues);
+        destination.writeValues(outputValues);
       }
 
-      return createResponse(JobResponseStatus.COMPLETED, "");
+      return createResponse(
+          JobResponseStatus.COMPLETED, "", outputValues);
 
     } catch (IllegalArgumentException e) {
       return createResponse(
@@ -161,6 +164,16 @@ public class UserImpl implements User {
   private JobSubmissionResponse createResponse(
       JobResponseStatus status, String errorMessage) {
 
+    return createResponse(status, errorMessage, new ArrayList<>());
+  }
+
+  private JobSubmissionResponse createResponse(
+      JobResponseStatus status,
+      String errorMessage,
+      List<String> outputValues) {
+
+    List<String> savedValues = new ArrayList<>(outputValues);
+
     return new JobSubmissionResponse() {
       @Override
       public JobResponseStatus getStatus() {
@@ -175,6 +188,11 @@ public class UserImpl implements User {
       @Override
       public String getErrorMessage() {
         return errorMessage;
+      }
+
+      @Override
+      public List<String> getOutputValues() {
+        return new ArrayList<>(savedValues);
       }
     };
   }

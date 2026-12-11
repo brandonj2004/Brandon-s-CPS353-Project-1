@@ -177,7 +177,8 @@ public class MultithreadedUser implements User {
         destination.writeValues(combinedOutput.getValues());
       }
 
-      return createResponse(JobResponseStatus.COMPLETED, "");
+      return createResponse(
+          JobResponseStatus.COMPLETED, "", combinedValues);
 
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -258,6 +259,16 @@ public class MultithreadedUser implements User {
   private JobSubmissionResponse createResponse(
       JobResponseStatus status, String message) {
 
+    return createResponse(status, message, new ArrayList<>());
+  }
+
+  private JobSubmissionResponse createResponse(
+      JobResponseStatus status,
+      String message,
+      List<String> outputValues) {
+
+    List<String> savedValues = new ArrayList<>(outputValues);
+
     return new JobSubmissionResponse() {
       @Override
       public JobResponseStatus getStatus() {
@@ -272,6 +283,11 @@ public class MultithreadedUser implements User {
       @Override
       public boolean isSuccessful() {
         return status.isSuccessful();
+      }
+
+      @Override
+      public List<String> getOutputValues() {
+        return new ArrayList<>(savedValues);
       }
     };
   }

@@ -1,5 +1,8 @@
 package apiproject.network;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public interface JobSubmissionResponse {
 
   JobResponseStatus getStatus();
@@ -7,4 +10,8 @@ public interface JobSubmissionResponse {
   String getErrorMessage();
 
   boolean isSuccessful();
+
+  default List<String> getOutputValues() {
+    return new ArrayList<>();
+  }
 }
